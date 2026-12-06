@@ -53,7 +53,7 @@
             <input type="text" class="form-control" name="mobile_number" id="mobile_number" placeholder="Phone number"
               value="{{ mobileNumber.number }}">
           </div>
-          {% if person.changeRequest && person.changeRequest.method != 'card_transaction:confirm' %}
+          {% if person.changeRequest and person.changeRequest.method != 'card_transaction:confirm' %}
           <div class="form-group">
             <label for="mobile_number_token">{{person.changeRequest.method}} verification token</label>
             <div>{{ person.changeRequest.token }}</div>
@@ -400,7 +400,7 @@
       <td>Block status</td>
       <td>
         <form method="POST" action="/__BACKOFFICE__/updateAccountLockingStatus/{{ person.id }}">
-          <fieldset {% if person.seizure && person.seizure.status == SEIZURE_STATUSES.ACTIVE %}disabled{%endif %}>
+          <fieldset {% if person.seizure and person.seizure.status == SEIZURE_STATUSES.ACTIVE %}disabled{%endif %}>
             <select name="lockingStatus">
               <option value="" {% if person.account.locking_status == '' %} selected {% endif %}>(not set)</option>
               <option value="NO_BLOCK" {% if person.account.locking_status == 'NO_BLOCK' %} selected {% endif %}>NO_BLOCK</option>
@@ -717,7 +717,7 @@
 
 <div class="panel panel-default">
   <div id="identifications" class="panel-heading"> Identifications for {{ person.email }}</div>
-  {% if Object.keys(identifications).length > 0 %}
+  {% if identifications | length > 0 %}
   <table class="table">
   <thead>
     <tr>
@@ -730,11 +730,11 @@
     </tr>
   </thead>
 
-  {% for identification in identifications %}
+  {% for identification in identifications | values %}
     <tr>
       <td>{{ identification.id }}</td>
       <td>
-        {{ identification.identificationLinkCreatedAt || identification.createdAt }}
+        {{ identification.identificationLinkCreatedAt or identification.createdAt }}
       </td>
       <td class="{{ identification.method }}"></td>
       <td>{{ identification.reference }}</td>

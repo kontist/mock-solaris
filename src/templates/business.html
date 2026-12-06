@@ -274,7 +274,7 @@
           <p><strong>Legal Identification Status:</strong>{{ identification.legal_identification_status }}</p>
           <p><strong>Legal Identification Missing Information:</strong>{{
             identification.legal_identification_missing_information }}</p>
-          {% if !identification.meta.complianceQuestions %}
+          {% if not identification.meta.complianceQuestions %}
           <form method="POST" action="/__BACKOFFICE__/addBusinessMissingInformation">
             <input type="hidden" name="businessId" value={{ business.id }}>
             <input type="hidden" name="identificationId" value={{ identification.id }}>
@@ -283,7 +283,7 @@
             </button>
           </form>
           {% endif %}
-          {% if !identification.legal_identification_missing_information.includes('FOUNDATION_DOCUMENT') %}
+          {% if 'FOUNDATION_DOCUMENT' not in (identification.legal_identification_missing_information or []) %}
           <form method="POST" action="/__BACKOFFICE__/addBusinessMissingInformation">
             <input type="hidden" name="businessId" value={{ business.id }}>
             <input type="hidden" name="identificationId" value={{ identification.id }}>
@@ -294,7 +294,7 @@
           {% endif %}
         </div>
         <hr>
-        {% if identification.meta && identification.meta.complianceQuestions %}
+        {% if identification.meta and identification.meta.complianceQuestions %}
         <div class="panel panel-default">
           <div class="panel-heading">
             <h4>Compliance Questions</h4>

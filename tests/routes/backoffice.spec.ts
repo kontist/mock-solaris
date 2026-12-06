@@ -2,6 +2,7 @@ import sinon from "sinon";
 import { expect } from "chai";
 import { mockReq, mockRes } from "sinon-express-mock";
 
+import app from "../../src/app";
 import * as db from "../../src/db";
 import {
   createMaps,
@@ -18,6 +19,91 @@ import {
 } from "../../src/helpers/types";
 
 describe("Backoffice", () => {
+  describe("HTML views", () => {
+    const render = (view: string, data: object) =>
+      new Promise<string>((resolve, reject) => {
+        app.render(view, data, (error, html) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(html);
+          }
+        });
+      });
+
+    it("renders the persons list with escaped names and identification dates", async () => {
+      const html = await render("persons", {
+        persons: [
+          {
+            first_name: "<Mock>",
+            identifications: { id: { createdAt: "2025-01-01" } },
+          },
+        ],
+      });
+
+      expect(html).to.include("<title>🌞 MockSolaris</title>");
+      expect(html).to.include("&lt;Mock&gt;");
+      expect(html).to.include("2025-01-01");
+    });
+
+    it("renders identifications on the person details page", async () => {
+      const html = await render("person", {
+        person: { email: "person@example.test" },
+        identifications: { id: { reference: "mock-reference" } },
+      });
+
+      expect(html).to.include("mock-reference");
+    });
+
+    it("renders a card status, fallback PIN, and reservation details", async () => {
+      const html = await render("cards", {
+        cards: [{ card: { status: "ACTIVE" }, cardDetails: {} }],
+        person: {
+          account: {
+            reservations: [
+              {
+                amount: { value: 125, currency: "EUR" },
+                meta_info: JSON.stringify({
+                  cards: { transaction_type: "PURCHASE" },
+                }),
+              },
+            ],
+          },
+        },
+      });
+
+      expect(html).to.include('selected value="ACTIVE"');
+      expect(html).to.include("NOT SET");
+      expect(html).to.include("PURCHASE");
+      expect(html).to.include("1.25 EUR");
+    });
+
+    it("renders the businesses list with a representative email", async () => {
+      const email = "representative@example.test";
+      const html = await render("businesses", {
+        businesses: [{ meta: { email } }],
+      });
+
+      expect(html).to.include(email);
+    });
+
+    it("omits the add documents action when it is already enabled", async () => {
+      const html = await render("business", {
+        business: {
+          identifications: [
+            {
+              id: "mock-identification",
+              legal_identification_missing_information: ["FOUNDATION_DOCUMENT"],
+            },
+          ],
+        },
+      });
+
+      expect(html).to.include("mock-identification");
+      expect(html).not.to.include("Add documents");
+    });
+  });
+
   describe("createMaps", () => {
     let req: sinon.SinonSpy;
     let res: sinon.SinonSpy;

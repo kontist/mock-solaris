@@ -24,7 +24,7 @@
       <div class="panel-heading">
         <h3 class="panel-title">
           {{ business.name }}
-          {% if business.meta && business.meta.email %}
+          {% if business.meta and business.meta.email %}
           ({{ business.meta.email }})
           {% endif %}
         </h3>

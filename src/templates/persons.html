@@ -53,10 +53,10 @@
 </table>
 <table class="table">
   <thead><tr><th>Identifications</th></tr></thead>
-  {% for identification in person.identifications %}
+  {% for identification in person.identifications | values %}
     <tr>
       <td class="displayMoment">
-        {{ identification.identificationLinkCreatedAt || identification.createdAt }}
+        {{ identification.identificationLinkCreatedAt or identification.createdAt }}
       </td>
       <td class="{{ identification.method }}"></td>
       <td>{{ identification.status }}</td>
