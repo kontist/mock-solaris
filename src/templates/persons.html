@@ -47,7 +47,7 @@
   {% if person.account %}
     <tr>
       <td>Balance</td>
-      <td>{{ person.account.balance.value / 100 }} €</td>
+      <td>{{ (person.account.balance.value or 0) / 100 }} €</td>
     </tr>
   {% endif %}
 </table>

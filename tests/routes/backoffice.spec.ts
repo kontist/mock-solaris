@@ -55,6 +55,19 @@ describe("Backoffice", () => {
       expect(html).to.include("mock-reference");
     });
 
+    it("keeps the overdraft issue action disabled when interest is missing", async () => {
+      const html = await render("person", {
+        person: { id: "mock-person", account: {} },
+      });
+
+      expect(html).to.match(
+        /issueInterestAccruedBooking\/mock-person">\s*0 €\s*<button[^>]+disabled/
+      );
+      expect(html).to.match(/<td>Limit<\/td>\s*<td>0 €<\/td>/);
+      expect(html).to.match(/<option value="null"\s+selected/);
+      expect(html).to.match(/<option value=""\s+selected[^>]*>\(not set\)/);
+    });
+
     it("renders a card status, fallback PIN, and reservation details", async () => {
       const html = await render("cards", {
         cards: [{ card: { status: "ACTIVE" }, cardDetails: {} }],

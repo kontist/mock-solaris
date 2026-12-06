@@ -255,7 +255,7 @@
               <button type="submit" class="btn btn-primary">Update now</button>
             </td>
             <td>{{ (JSON.parse(reservation.meta_info)).cards.transaction_date }}</td>
-            <td>{{ (reservation.amount.value / 100).toFixed(2) }} {{ reservation.amount.currency }}</td>
+            <td>{{ ((reservation.amount.value or 0) / 100).toFixed(2) }} {{ reservation.amount.currency }}</td>
             <td>{{ reservation.description }}</td>
           </form>
         </tr>

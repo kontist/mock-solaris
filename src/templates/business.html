@@ -185,11 +185,11 @@
           </tr>
           <tr>
             <td>Balance</td>
-            <td>{{ business.account.balance.value / 100 }} €</td>
+            <td>{{ (business.account.balance.value or 0) / 100 }} €</td>
           </tr>
           <tr>
             <td>Available Balance</td>
-            <td>{{ business.account.available_balance.value / 100 }} €</td>
+            <td>{{ (business.account.available_balance.value or 0) / 100 }} €</td>
           </tr>
           <tr>
             <td>Locking Status</td>
@@ -403,7 +403,7 @@
         <br><span class="label label-default">{{ queuedBooking.status }}</span>
         {% endif %}
       </td>
-      <td>{{ (queuedBooking.amount.value / 100).toFixed(2) }}€</td>
+      <td>{{ ((queuedBooking.amount.value or 0) / 100).toFixed(2) }}€</td>
       <td>
         {{ queuedBooking.booking_date }}<br>
         {{ queuedBooking.valuta_date }}
@@ -466,7 +466,7 @@
           {{ transaction.booking_type }}
         </span>
       </td>
-      <td>{{ (transaction.amount.value / 100).toFixed(2) }}€</td>
+      <td>{{ ((transaction.amount.value or 0) / 100).toFixed(2) }}€</td>
       <td>
         {{ transaction.booking_date }}<br>
         {{ transaction.valuta_date }}
