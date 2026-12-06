@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import bodyParser from "body-parser";
-import swig from "swig";
+import nunjucks from "nunjucks";
 import path from "path";
 import multer from "multer";
 
@@ -90,11 +90,19 @@ const router = Router();
 
 app.use(logResponseBody);
 
-app.engine("html", swig.renderFile);
+const templates = nunjucks.configure(path.join(__dirname, "templates"), {
+  autoescape: true,
+  noCache: true,
+});
+templates.addGlobal("JSON", JSON);
+templates.addGlobal("Math", Math);
+templates.addFilter("values", (record) => Object.values(record ?? {}));
+app.engine("html", (file, options, callback) =>
+  templates.render(file, options, callback)
+);
 app.set("view engine", "html");
 app.set("views", path.join(__dirname, "templates"));
 app.set("view cache", false);
-swig.setDefaults({ cache: false });
 
 app.use(log.getExpressLogger());
 app.use(bodyParser.json());

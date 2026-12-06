@@ -53,7 +53,7 @@
             <input type="text" class="form-control" name="mobile_number" id="mobile_number" placeholder="Phone number"
               value="{{ mobileNumber.number }}">
           </div>
-          {% if person.changeRequest && person.changeRequest.method != 'card_transaction:confirm' %}
+          {% if person.changeRequest and person.changeRequest.method != 'card_transaction:confirm' %}
           <div class="form-group">
             <label for="mobile_number_token">{{person.changeRequest.method}} verification token</label>
             <div>{{ person.changeRequest.token }}</div>
@@ -92,7 +92,7 @@
             <select class="form-control" name="fatca_relevant">
               <option value="true" {% if person.fatca_relevant === true %}selected{% endif %}>true</option>
               <option value="false" {% if person.fatca_relevant === false %}selected{% endif %}>false</option>
-              <option value="null" {% if person.fatca_relevant === null %}selected{% endif %}>null</option>
+              <option value="null" {% if person.fatca_relevant == null or person.fatca_relevant === "" %}selected{% endif %}>null</option>
             </select>
           </div>
           <div class="form-group">
@@ -375,22 +375,22 @@
   <table class="table">
     <tr>
       <td>Balance</td>
-      <td>{{ person.account.balance.value / 100 }} €</td>
+      <td>{{ (person.account.balance.value or 0) / 100 }} €</td>
     </tr>
     <tr>
       <td>Available balance</td>
-      <td>{{ person.account.available_balance.value / 100 }} €</td>
+      <td>{{ (person.account.available_balance.value or 0) / 100 }} €</td>
     </tr>
     <tr>
       <td>Limit</td>
-      <td>{{ person.account.account_limit.value / 100 }} €</td>
+      <td>{{ (person.account.account_limit.value or 0) / 100 }} €</td>
     </tr>
     <tr>
       <td>Overdraft Interest</td>
       <td>
         <form method="POST" action="/__BACKOFFICE__/issueInterestAccruedBooking/{{ person.id }}">
-          {{ person.account.overdraftInterest / 100 }} €
-          <button type="submit" class="btn btn-warning btn-sm" {% if person.account.overdraftInterest <= 0 %} disabled {% endif %}>
+          {{ (person.account.overdraftInterest or 0) / 100 }} €
+          <button type="submit" class="btn btn-warning btn-sm" {% if (person.account.overdraftInterest or 0) <= 0 %} disabled {% endif %}>
             Issue
           </button>
         </form>
@@ -400,9 +400,9 @@
       <td>Block status</td>
       <td>
         <form method="POST" action="/__BACKOFFICE__/updateAccountLockingStatus/{{ person.id }}">
-          <fieldset {% if person.seizure && person.seizure.status == SEIZURE_STATUSES.ACTIVE %}disabled{%endif %}>
+          <fieldset {% if person.seizure and person.seizure.status == SEIZURE_STATUSES.ACTIVE %}disabled{%endif %}>
             <select name="lockingStatus">
-              <option value="" {% if person.account.locking_status == '' %} selected {% endif %}>(not set)</option>
+              <option value="" {% if person.account.locking_status == null or person.account.locking_status == '' %} selected {% endif %}>(not set)</option>
               <option value="NO_BLOCK" {% if person.account.locking_status == 'NO_BLOCK' %} selected {% endif %}>NO_BLOCK</option>
               <option value="CREDIT_BLOCK" {% if person.account.locking_status == 'CREDIT_BLOCK' %} selected {% endif %}>CREDIT_BLOCK</option>
               <option value="DEBIT_BLOCK" {% if person.account.locking_status == 'DEBIT_BLOCK' %} selected {% endif %}>DEBIT_BLOCK</option>
@@ -494,7 +494,7 @@
             <br><span class="label label-default">{{ queuedBooking.status }}</span>
           {% endif %}
         </td>
-        <td>{{ (queuedBooking.amount.value / 100).toFixed(2) }}€</td>
+        <td>{{ ((queuedBooking.amount.value or 0) / 100).toFixed(2) }}€</td>
         <td>
           {{ queuedBooking.booking_date }}<br>
           {{ queuedBooking.valuta_date }}
@@ -559,7 +559,7 @@
             {{ transaction.booking_type }}
           </span>
         </td>
-        <td>{{ (transaction.amount.value / 100).toFixed(2) }}€</td>
+        <td>{{ ((transaction.amount.value or 0) / 100).toFixed(2) }}€</td>
         <td>
           {{ transaction.booking_date }}<br>
           {{ transaction.valuta_date }}
@@ -624,7 +624,7 @@
       <td>{{ scheduledTransfer.id }}</td>
       <td>{{ scheduledTransfer.recipient_name }}</td>
       <td>{{ scheduledTransfer.recipient_iban }}</td>
-      <td>{{ (Math.abs(scheduledTransfer.amount.value) / 100).toFixed(2) }}€</td>
+      <td>{{ (Math.abs(scheduledTransfer.amount.value or 0) / 100).toFixed(2) }}€</td>
       <td>{{ scheduledTransfer.description }}</td>
       <td>{{ scheduledTransfer.end_to_end_id }}</td>
       <td>{{ scheduledTransfer.active_from }}</td>
@@ -680,7 +680,7 @@
         <td>{{ person.id }}</td>
         <td>{{ standingOrder.recipient_name }}</td>
         <td>{{ standingOrder.recipient_iban }}</td>
-        <td>{{ (Math.abs(standingOrder.amount.value) / 100).toFixed(2) }}€</td>
+        <td>{{ (Math.abs(standingOrder.amount.value or 0) / 100).toFixed(2) }}€</td>
         <td>{{ standingOrder.description }}</td>
         <td>{{ standingOrder.end_to_end_id }}</td>
         <td>{{ standingOrder.first_execution_date }}</td>
@@ -717,7 +717,7 @@
 
 <div class="panel panel-default">
   <div id="identifications" class="panel-heading"> Identifications for {{ person.email }}</div>
-  {% if Object.keys(identifications).length > 0 %}
+  {% if identifications | length > 0 %}
   <table class="table">
   <thead>
     <tr>
@@ -730,11 +730,11 @@
     </tr>
   </thead>
 
-  {% for identification in identifications %}
+  {% for identification in identifications | values %}
     <tr>
       <td>{{ identification.id }}</td>
       <td>
-        {{ identification.identificationLinkCreatedAt || identification.createdAt }}
+        {{ identification.identificationLinkCreatedAt or identification.createdAt }}
       </td>
       <td class="{{ identification.method }}"></td>
       <td>{{ identification.reference }}</td>
@@ -787,7 +787,7 @@
           <td>{{ timedOrder.execute_at }}</td>
           <td>{{ timedOrder.executed_at }}</td>
           <td>{{ timedOrder.status }}</td>
-          <td>-{{ (timedOrder.scheduled_transaction.amount.value / 100).toFixed(2) }}€</td>
+          <td>-{{ ((timedOrder.scheduled_transaction.amount.value or 0) / 100).toFixed(2) }}€</td>
           <td>{{ timedOrder.scheduled_transaction.description }}</td>
           <td>{{ timedOrder.scheduled_transaction.recipient_iban }}</td>
           <td>{{ timedOrder.scheduled_transaction.recipient_name }}</td>

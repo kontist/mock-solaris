@@ -185,11 +185,11 @@
           </tr>
           <tr>
             <td>Balance</td>
-            <td>{{ business.account.balance.value / 100 }} €</td>
+            <td>{{ (business.account.balance.value or 0) / 100 }} €</td>
           </tr>
           <tr>
             <td>Available Balance</td>
-            <td>{{ business.account.available_balance.value / 100 }} €</td>
+            <td>{{ (business.account.available_balance.value or 0) / 100 }} €</td>
           </tr>
           <tr>
             <td>Locking Status</td>
@@ -274,7 +274,7 @@
           <p><strong>Legal Identification Status:</strong>{{ identification.legal_identification_status }}</p>
           <p><strong>Legal Identification Missing Information:</strong>{{
             identification.legal_identification_missing_information }}</p>
-          {% if !identification.meta.complianceQuestions %}
+          {% if not identification.meta.complianceQuestions %}
           <form method="POST" action="/__BACKOFFICE__/addBusinessMissingInformation">
             <input type="hidden" name="businessId" value={{ business.id }}>
             <input type="hidden" name="identificationId" value={{ identification.id }}>
@@ -283,7 +283,7 @@
             </button>
           </form>
           {% endif %}
-          {% if !identification.legal_identification_missing_information.includes('FOUNDATION_DOCUMENT') %}
+          {% if 'FOUNDATION_DOCUMENT' not in (identification.legal_identification_missing_information or []) %}
           <form method="POST" action="/__BACKOFFICE__/addBusinessMissingInformation">
             <input type="hidden" name="businessId" value={{ business.id }}>
             <input type="hidden" name="identificationId" value={{ identification.id }}>
@@ -294,7 +294,7 @@
           {% endif %}
         </div>
         <hr>
-        {% if identification.meta && identification.meta.complianceQuestions %}
+        {% if identification.meta and identification.meta.complianceQuestions %}
         <div class="panel panel-default">
           <div class="panel-heading">
             <h4>Compliance Questions</h4>
@@ -403,7 +403,7 @@
         <br><span class="label label-default">{{ queuedBooking.status }}</span>
         {% endif %}
       </td>
-      <td>{{ (queuedBooking.amount.value / 100).toFixed(2) }}€</td>
+      <td>{{ ((queuedBooking.amount.value or 0) / 100).toFixed(2) }}€</td>
       <td>
         {{ queuedBooking.booking_date }}<br>
         {{ queuedBooking.valuta_date }}
@@ -466,7 +466,7 @@
           {{ transaction.booking_type }}
         </span>
       </td>
-      <td>{{ (transaction.amount.value / 100).toFixed(2) }}€</td>
+      <td>{{ ((transaction.amount.value or 0) / 100).toFixed(2) }}€</td>
       <td>
         {{ transaction.booking_date }}<br>
         {{ transaction.valuta_date }}
