@@ -641,6 +641,34 @@ export const saveDeviceChallenge = async (challenge) =>
     JSON.stringify(challenge, undefined, 2)
   );
 
+export const saveActivationChallenge = async (challenge) => {
+  await redisClient.set(
+    `${process.env.MOCKSOLARIS_REDIS_PREFIX}:activationChallenge:${challenge.id}`,
+    JSON.stringify(challenge, undefined, 2)
+  );
+  // Solaris keeps a single valid activation code per person
+  await redisClient.set(
+    `${process.env.MOCKSOLARIS_REDIS_PREFIX}:person-activationChallenge:${challenge.person_id}`,
+    challenge.id
+  );
+};
+
+export const getActivationChallenge = async (id: string) => {
+  const raw = await redisClient.get(
+    `${process.env.MOCKSOLARIS_REDIS_PREFIX}:activationChallenge:${id}`
+  );
+  return raw ? JSON.parse(raw) : null;
+};
+
+export const getActiveActivationChallengeByPerson = async (
+  personId: string
+) => {
+  const id = await redisClient.get(
+    `${process.env.MOCKSOLARIS_REDIS_PREFIX}:person-activationChallenge:${personId}`
+  );
+  return id ? getActivationChallenge(id) : null;
+};
+
 export const saveBooking = async (accountId, booking) => {
   let person;
   const personId = await getPersonIdByAccount({ id: accountId });
