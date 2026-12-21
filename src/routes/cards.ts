@@ -20,6 +20,9 @@ import * as cardHelpers from "../helpers/cards";
 import getFraudWatchdog from "../helpers/fraudWatchdog";
 import generateID from "../helpers/id";
 
+// Solaris activates a virtual card on its own shortly after creating it
+export const VIRTUAL_CARD_ACTIVATION_DELAY_MS = 2000;
+
 const keyStore = jose.JWK.createKeyStore();
 const changePinKeyId = generateID();
 keyStore.generate("RSA", 2048, {
@@ -168,6 +171,16 @@ export const createCardHandler = async (
       id: card.id,
       status: card.status,
     });
+
+    if (card.type.startsWith("VIRTUAL_")) {
+      setTimeout(() => {
+        cardHelpers
+          .changeCardStatus({ personId, accountId }, card.id, CardStatus.ACTIVE)
+          .catch((err) =>
+            log.error("(createCardHandler) Virtual card activation failed", err)
+          );
+      }, VIRTUAL_CARD_ACTIVATION_DELAY_MS);
+    }
   } catch (err) {
     log.error("(createCardHandler) Error occurred", err);
 
