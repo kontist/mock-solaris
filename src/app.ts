@@ -179,6 +179,14 @@ router.patch(
 // DEVICE BINDING
 router.post("/mfa/devices", safeRequestHandler(deviceBindingAPI.createDevice));
 router.get("/mfa/devices", safeRequestHandler(deviceBindingAPI.getDevices));
+router.post(
+  "/mfa/challenges/activation",
+  safeRequestHandler(deviceBindingAPI.createActivationChallenge)
+);
+router.post(
+  "/mfa/challenges/activation/:id/delivery_events",
+  safeRequestHandler(deviceBindingAPI.createActivationChallengeDeliveryEvent)
+);
 router.get(
   "/mfa/devices/:id",
   safeRequestHandler(deviceBindingAPI.getDeviceInfo)

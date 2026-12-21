@@ -180,4 +180,114 @@ describe("Device Binding", () => {
       expect(res.status.firstCall.args[0]).to.equal(204);
     });
   });
+  describe("activation code binding", () => {
+    const personId = "person-1";
+    let activationRes;
+
+    beforeEach(async () => {
+      await db.savePerson({ id: personId } as any);
+      activationRes = {
+        status: sinon.stub().callsFake(() => activationRes),
+        send: sinon.stub(),
+        sendStatus: sinon.stub(),
+      };
+    });
+
+    const createActivation = async () => {
+      await deviceBinding.createActivationChallenge(
+        {
+          body: { person_id: personId, purpose: "DEVICE_BINDING" },
+          query: { invalidate_existing_code: "true" },
+        },
+        activationRes
+      );
+      return activationRes.send.lastCall.args[0];
+    };
+
+    const createDevice = async () => {
+      await deviceBinding.createDevice(
+        {
+          body: {
+            person_id: personId,
+            key_type: "ecdsa-p256",
+            name: "iPhone",
+            key: "04abc",
+            challenge_type: "activation_code",
+          },
+        },
+        activationRes
+      );
+      return activationRes.send.lastCall.args[0];
+    };
+
+    it("creates an activation challenge with a code", async () => {
+      const challenge = await createActivation();
+
+      expect(activationRes.status.lastCall.args[0]).to.equal(201);
+      expect(challenge.id).to.be.a("string");
+      expect(challenge.code).to.be.a("string");
+    });
+
+    it("binds a device without a mobile number when the code is valid", async () => {
+      await createActivation();
+      const device = await createDevice();
+
+      await deviceBinding.verifyDevice(
+        { params: { id: device.challenge.id }, body: { signature: "sig" } },
+        activationRes
+      );
+
+      expect(activationRes.sendStatus.lastCall.args[0]).to.equal(204);
+      expect((await db.getDevice(device.id)).verified).to.equal(true);
+    });
+
+    it("rejects binding when there is no active activation code", async () => {
+      const device = await createDevice();
+
+      await deviceBinding.verifyDevice(
+        { params: { id: device.challenge.id }, body: { signature: "sig" } },
+        activationRes
+      );
+
+      expect(activationRes.status.lastCall.args[0]).to.equal(400);
+      expect(activationRes.send.lastCall.args[0].errors[0].code).to.equal(
+        "activation_code_expired"
+      );
+    });
+
+    it("rejects binding after the usage limit is reached", async () => {
+      await createActivation();
+
+      for (let i = 0; i < 5; i++) {
+        const device = await createDevice();
+        await deviceBinding.verifyDevice(
+          { params: { id: device.challenge.id }, body: { signature: "sig" } },
+          activationRes
+        );
+      }
+      const extraDevice = await createDevice();
+      await deviceBinding.verifyDevice(
+        {
+          params: { id: extraDevice.challenge.id },
+          body: { signature: "sig" },
+        },
+        activationRes
+      );
+
+      expect(activationRes.send.lastCall.args[0].errors[0].code).to.equal(
+        "activation_code_usage_limit_reached"
+      );
+    });
+
+    it("records delivery events", async () => {
+      const challenge = await createActivation();
+
+      await deviceBinding.createActivationChallengeDeliveryEvent(
+        { params: { id: challenge.id }, body: { type: "DISPATCHED" } },
+        activationRes
+      );
+
+      expect(activationRes.status.lastCall.args[0]).to.equal(201);
+    });
+  });
 });
