@@ -10,6 +10,9 @@ import {
   deleteDevice as _deleteDevice,
 } from "../db";
 import generateID from "../helpers/id";
+import { verifyActivationCodeDevice } from "./activationChallenges";
+
+const SUPPORTED_CHALLENGE_TYPES = ["sms", "activation_code"];
 
 const CHALLENGE_TTL_IN_MILLISECOND = 5 * 60 * 1000;
 
@@ -20,7 +23,27 @@ const newChallengeDates = () => ({
 
 export const createDevice = async (req, res) => {
   // eslint-disable-next-line camelcase
-  const { person_id, key_type, name, key } = req.body;
+  const { person_id, key_type, name, key, challenge_type } = req.body;
+
+  if (challenge_type && !SUPPORTED_CHALLENGE_TYPES.includes(challenge_type)) {
+    const detail = `challenge_type "${challenge_type}" is not supported`;
+    res.status(400).send({
+      errors: [
+        {
+          id: generateID(),
+          status: 400,
+          code: "validation_error",
+          title: "Validation Error",
+          detail,
+          source: {
+            field: "challenge_type",
+            message: detail,
+          },
+        },
+      ],
+    });
+    return;
+  }
 
   const mobileNumber = await getMobileNumber(person_id);
 
@@ -50,6 +73,7 @@ export const createDevice = async (req, res) => {
     name,
     key_type,
     key,
+    challenge_type: challenge_type ?? "sms",
     verified: false,
     created_at: new Date().toISOString(),
     signatureChallenge: {
@@ -104,6 +128,11 @@ export const verifyDevice = async (req, res) => {
         },
       ],
     });
+    return;
+  }
+
+  if (device.challenge_type === "activation_code") {
+    await verifyActivationCodeDevice(device, signature, res);
     return;
   }
 

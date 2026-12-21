@@ -1130,3 +1130,37 @@ export enum CustomerType {
   PERSON = "Person",
   BUSINESS = "Business",
 }
+
+export type ActivationDeliveryEventType =
+  | "DISPATCHED"
+  | "IN_TRANSIT"
+  | "DELIVERED"
+  | "UNDELIVERED"
+  | "LOST"
+  | "RETURNED"
+  | "SENT"
+  | "BOUNCED";
+
+export interface ActivationDeliveryEvent {
+  id: string;
+  type: ActivationDeliveryEventType;
+  provider?: string;
+  timestamp: string;
+  additional_details?: string;
+}
+
+export interface ActivationChallenge {
+  id: string;
+  type: "activation";
+  person_id: string;
+  origin: string;
+  purpose: "DEVICE_BINDING";
+  delivery_method: "SNAILMAIL";
+  code: string;
+  created_at: string;
+  expires_at: string;
+  usage_count: number;
+  max_usage_count: number;
+  invalidated_at: string | null;
+  delivery_events: ActivationDeliveryEvent[];
+}

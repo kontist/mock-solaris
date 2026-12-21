@@ -55,6 +55,40 @@ describe("Backoffice", () => {
       expect(html).to.include("mock-reference");
     });
 
+    it("renders activation letters with their QR codes and actions", async () => {
+      const html = await render("person", {
+        person: { id: "person-1", email: "person@example.test" },
+        activationLetters: [
+          {
+            id: "letter-1",
+            code: "a".repeat(64),
+            state: "live",
+            usage_count: 0,
+            max_usage_count: 5,
+            created_at: "2026-12-21T10:00:00.000Z",
+            expires_at: "2027-03-21T23:59:59.999Z",
+            lastDeliveryEventType: null,
+            qrSvg: '<svg data-test="qr"></svg>',
+          },
+        ],
+        staticActivationCodes: [
+          {
+            code: "static_activation_code_valid_abcdefghijklmnopqrstuvwxyz123456789",
+            result: "success",
+            qrSvg: '<svg data-test="static"></svg>',
+          },
+        ],
+      });
+
+      expect(html).to.include("a".repeat(64));
+      expect(html).to.include('<svg data-test="qr">');
+      expect(html).to.include('<svg data-test="static">');
+      expect(html).to.include("Order letter");
+      expect(html).to.include("Mark dispatched");
+      expect(html).to.include("Mark delivered");
+      expect(html).to.include("Expire");
+    });
+
     it("keeps the overdraft issue action disabled when interest is missing", async () => {
       const html = await render("person", {
         person: { id: "mock-person", account: {} },
