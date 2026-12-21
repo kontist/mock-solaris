@@ -13,7 +13,7 @@ import {
   CardDetails,
   CardStatus,
   CaseResolution,
-  MockChangeRequest,
+  MockPerson,
 } from "../helpers/types";
 
 import * as cardHelpers from "../helpers/cards";
@@ -488,17 +488,20 @@ export const changePINCardHandler = async (
   res.status(HttpStatusCodes.ACCEPTED).send(changeRequestResponse);
 };
 
+// Confirms a card PIN change request. Called by the change request confirm
+// route, which resolves the person from person_id (SMS TAN) or device_id
+// (device signing).
 export const confirmChangeCardPINHandler = async (
-  req: RequestExtendedWithCardData,
-  res: express.Response
+  req: express.Request,
+  res: express.Response,
+  person: MockPerson
 ) => {
-  const { person_id: personId, tan } = req.body;
-  const person = await db.getPerson(personId);
+  const { tan, signature } = req.body;
 
   const { change_request_id: changeRequestId } = req.params;
-  const changeRequest: MockChangeRequest = person.changeRequest || {};
+  const { changeRequest } = person;
 
-  if (changeRequest.changeRequestId !== changeRequestId) {
+  if (changeRequest?.changeRequestId !== changeRequestId) {
     res.status(HttpStatusCodes.NOT_FOUND).send({
       errors: [
         {
@@ -513,7 +516,8 @@ export const confirmChangeCardPINHandler = async (
     return;
   }
 
-  if (changeRequest.token !== tan) {
+  // A device-signed request carries a signature instead of a TAN
+  if (!signature && changeRequest.token !== tan) {
     res.status(HttpStatusCodes.UNPROCESSABLE_ENTITY).send({
       errors: [
         {

@@ -346,7 +346,7 @@ export const confirmChangeRequest = async (req, res) => {
       );
       break;
     case CHANGE_REQUEST_CHANGE_CARD_PIN:
-      return confirmChangeCardPINHandler(req, res);
+      return confirmChangeCardPINHandler(req, res, person);
     case DIRECT_DEBIT_REFUND_METHOD:
       response.response_body = {
         id: "074ff24d187a014f42d5694b13e9cf1fctrx",
