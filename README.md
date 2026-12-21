@@ -109,7 +109,7 @@ A code is valid for 3 months (end of day, UTC) and binds at most 5 devices.
 1. Open the person in the backoffice (`/__BACKOFFICE__/person/:id`), panel "Device binding letters (activation codes)".
 2. Press "Order letter", or order the letter from the app.
 3. Scan the QR code of the live letter with the app.
-4. Press "Mark dispatched" to test the "letter in transit" case, "Mark delivered" to allow a new order, and "Expire" to test an expired code.
+4. Press "Mark dispatched" to test the "letter in transit" case and "Mark delivered" to allow a new order. To test an expired code, scan the QR code first and press "Expire" before the app sends the signature, or scan the static expired code: once a letter is expired, the panel no longer shows its QR code.
 
 The static codes and their QR codes are on the same panel. `GET /__BACKOFFICE__/person/:id/activationChallenges` returns the person's codes as JSON, codes included.
 
