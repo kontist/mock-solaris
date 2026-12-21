@@ -9,6 +9,7 @@ import * as oauthAPI from "./routes/oauth";
 import * as personsAPI from "./routes/persons";
 import * as businessesAPI from "./routes/business";
 import * as deviceBindingAPI from "./routes/deviceBinding";
+import * as activationChallengesAPI from "./routes/activationChallenges";
 import * as standingOrdersAPI from "./routes/standingOrders";
 import * as accountsAPI from "./routes/accounts";
 import * as identificationsAPI from "./routes/identifications";
@@ -208,6 +209,30 @@ router.post(
 router.put(
   "/mfa/challenges/devices/:id",
   safeRequestHandler(deviceBindingAPI.verifyDeviceChallenge)
+);
+router.post(
+  "/mfa/challenges/activation",
+  safeRequestHandler(activationChallengesAPI.createActivationChallengeHandler)
+);
+router.get(
+  "/mfa/challenges/activation",
+  safeRequestHandler(activationChallengesAPI.listActivationChallenges)
+);
+router.get(
+  "/mfa/challenges/activation/:id",
+  safeRequestHandler(activationChallengesAPI.getActivationChallengeHandler)
+);
+router.delete(
+  "/mfa/challenges/activation/:id",
+  safeRequestHandler(activationChallengesAPI.deleteActivationChallengeHandler)
+);
+router.post(
+  "/mfa/challenges/activation/:id/delivery_events",
+  safeRequestHandler(activationChallengesAPI.createDeliveryEventHandler)
+);
+router.get(
+  "/mfa/challenges/activation/:id/delivery_events",
+  safeRequestHandler(activationChallengesAPI.listDeliveryEvents)
 );
 
 // ACCOUNTS
