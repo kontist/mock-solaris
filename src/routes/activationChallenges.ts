@@ -18,6 +18,7 @@ import {
   STATIC_ACTIVATION_CODES,
   StaticActivationCodeResult,
   generateActivationCode,
+  toQrCodeSvg,
   verifyActivationCodeSignature,
 } from "../helpers/activationCode";
 import { ActivationChallenge, ActivationDeliveryEvent } from "../helpers/types";
@@ -422,3 +423,44 @@ export const verifyActivationCodeDevice = async (device, signature, res) => {
 
   return bindDevice(device, res);
 };
+
+const toActivationLetterState = (challenge: ActivationChallenge) => {
+  if (challenge.invalidated_at) {
+    return "invalidated";
+  }
+  if (isExpired(challenge)) {
+    return "expired";
+  }
+  if (challenge.usage_count >= challenge.max_usage_count) {
+    return "used up";
+  }
+  return "live";
+};
+
+export const toActivationLetterViews = (challenges: ActivationChallenge[]) =>
+  Promise.all(
+    challenges.map(async (challenge) => {
+      const state = toActivationLetterState(challenge);
+
+      return {
+        id: challenge.id,
+        code: challenge.code,
+        state,
+        usage_count: challenge.usage_count,
+        max_usage_count: challenge.max_usage_count,
+        created_at: challenge.created_at,
+        expires_at: challenge.expires_at,
+        lastDeliveryEventType: challenge.delivery_events[0]?.type ?? null,
+        qrSvg: state === "live" ? await toQrCodeSvg(challenge.code) : undefined,
+      };
+    })
+  );
+
+export const toStaticActivationCodeViews = () =>
+  Promise.all(
+    Object.entries(STATIC_ACTIVATION_CODES).map(async ([code, result]) => ({
+      code,
+      result,
+      qrSvg: await toQrCodeSvg(code),
+    }))
+  );

@@ -28,6 +28,7 @@ import {
   getBusiness,
   saveBusiness,
   getCardData,
+  getActivationChallengesByPersonId,
 } from "../db";
 import {
   createSepaDirectDebitReturn,
@@ -36,6 +37,15 @@ import {
 import { shouldReturnJSON } from "../helpers";
 import { triggerWebhook } from "../helpers/webhooks";
 import { SEIZURE_STATUSES } from "./seizures";
+import {
+  ActivationChallengeConflictError,
+  addDeliveryEvent,
+  createActivationChallenge,
+  expireActivationChallenge,
+  solarisError,
+  toActivationLetterViews,
+  toStaticActivationCodeViews,
+} from "./activationChallenges";
 
 import * as log from "../logger";
 import { changeCardStatus, upsertProvisioningToken } from "../helpers/cards";
@@ -266,12 +276,14 @@ export const getPersonHandler = async (req, res) => {
     devices,
     deviceMonitoringActivities,
     deviceMonitoringConsents,
+    activationChallenges,
   ] = await Promise.all([
     getMobileNumber(id),
     getTaxIdentifications(id),
     getDevicesByPersonId(id),
     !jsonResponse && getDeviceActivities(id),
     !jsonResponse && getDeviceConsents(id),
+    !jsonResponse && getActivationChallengesByPersonId(id),
   ]);
 
   if (jsonResponse) {
@@ -286,6 +298,8 @@ export const getPersonHandler = async (req, res) => {
       SEIZURE_STATUSES,
       deviceMonitoringActivities,
       deviceMonitoringConsents,
+      activationLetters: await toActivationLetterViews(activationChallenges),
+      staticActivationCodes: await toStaticActivationCodeViews(),
     });
   }
 };
@@ -1369,6 +1383,96 @@ export const deleteDeviceRequestHandler = async (
 
   await deleteDevice(deviceId, personId);
   res.redirect("back");
+};
+
+const BACKOFFICE_DELIVERY_EVENT_TYPES = ["DISPATCHED", "DELIVERED"];
+
+const sendActivationChallengeNotFound = (res: Response, id: string) =>
+  res
+    .status(404)
+    .send(
+      solarisError(
+        404,
+        "not_found",
+        "Not Found",
+        `activation challenge "${id}" not found`
+      )
+    );
+
+export const orderActivationLetterHandler = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    await createActivationChallenge({
+      personId: req.params.person_id,
+      origin: "WEBUI",
+      invalidateExistingCode: true,
+    });
+  } catch (error) {
+    if (error instanceof ActivationChallengeConflictError) {
+      return res
+        .status(409)
+        .send(solarisError(409, error.code, "Conflict", error.code));
+    }
+    throw error;
+  }
+
+  return res.redirect("back");
+};
+
+export const addActivationDeliveryEventHandler = async (
+  req: Request,
+  res: Response
+) => {
+  const { id } = req.params;
+  const { type } = req.body;
+
+  if (!BACKOFFICE_DELIVERY_EVENT_TYPES.includes(type)) {
+    return res
+      .status(400)
+      .send(
+        solarisError(
+          400,
+          "validation_error",
+          "Validation Error",
+          `type "${type}" is not supported`
+        )
+      );
+  }
+
+  const challenge = await addDeliveryEvent(id, {
+    type,
+    provider: "DEUTSCHE POST",
+    timestamp: new Date().toISOString(),
+  });
+
+  if (!challenge) {
+    return sendActivationChallengeNotFound(res, id);
+  }
+
+  return res.redirect("back");
+};
+
+export const expireActivationChallengeHandler = async (
+  req: Request,
+  res: Response
+) => {
+  const { id } = req.params;
+  const challenge = await expireActivationChallenge(id);
+
+  if (!challenge) {
+    return sendActivationChallengeNotFound(res, id);
+  }
+
+  return res.redirect("back");
+};
+
+export const listActivationChallengesHandler = async (
+  req: Request,
+  res: Response
+) => {
+  res.send(await getActivationChallengesByPersonId(req.params.id));
 };
 
 export const changeBusinessIdentificationStatusHandler = async (req, res) => {

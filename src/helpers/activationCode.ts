@@ -1,4 +1,5 @@
 import { createPublicKey, randomBytes, verify } from "crypto";
+import QRCode from "qrcode";
 
 import { ActivationDeliveryEventType } from "./types";
 
@@ -68,3 +69,6 @@ export const verifyActivationCodeSignature = (
     return false;
   }
 };
+
+export const toQrCodeSvg = (code: string): Promise<string> =>
+  QRCode.toString(code, { type: "svg" });

@@ -1,8 +1,15 @@
 import sinon from "sinon";
 import { expect } from "chai";
+import { mockReq, mockRes } from "sinon-express-mock";
 
 import * as db from "../../src/db";
 import * as activationChallenges from "../../src/routes/activationChallenges";
+import {
+  addActivationDeliveryEventHandler,
+  expireActivationChallengeHandler,
+  listActivationChallengesHandler,
+  orderActivationLetterHandler,
+} from "../../src/routes/backoffice";
 
 const createBody = {
   person_id: "person-1",
@@ -294,6 +301,96 @@ describe("Activation challenges", () => {
         "DELIVERED",
         "DISPATCHED",
       ]);
+    });
+  });
+
+  describe("backoffice letter views", () => {
+    it("shows a QR code only for the live letter", async () => {
+      await create();
+      await create();
+
+      const views = await activationChallenges.toActivationLetterViews(
+        await db.getActivationChallengesByPersonId("person-1")
+      );
+
+      expect(views.map(({ state }) => state)).to.deep.equal([
+        "live",
+        "invalidated",
+      ]);
+      expect(views[0].qrSvg).to.include("<svg");
+      expect(views[1].qrSvg).to.equal(undefined);
+    });
+
+    it("shows a QR code for each static code", async () => {
+      const views = await activationChallenges.toStaticActivationCodeViews();
+
+      expect(views).to.have.length(3);
+      views.forEach((view) => expect(view.qrSvg).to.include("<svg"));
+    });
+  });
+
+  describe("backoffice letter handlers", () => {
+    it("orders a letter", async () => {
+      const req = mockReq({ params: { person_id: "person-1" } });
+      const backofficeRes = mockRes();
+
+      await orderActivationLetterHandler(req, backofficeRes);
+
+      expect(backofficeRes.redirect.calledWith("back")).to.equal(true);
+      expect(
+        await db.getActivationChallengesByPersonId("person-1")
+      ).to.have.length(1);
+    });
+
+    it("adds a dispatched delivery event", async () => {
+      const id = await createAndGetId();
+      const req = mockReq({
+        params: { person_id: "person-1", id },
+        body: { type: "DISPATCHED" },
+      });
+      const backofficeRes = mockRes();
+
+      await addActivationDeliveryEventHandler(req, backofficeRes);
+
+      const challenge = await db.getActivationChallenge(id);
+      expect(challenge.delivery_events[0].type).to.equal("DISPATCHED");
+      expect(backofficeRes.redirect.calledWith("back")).to.equal(true);
+    });
+
+    it("rejects a delivery event type the backoffice does not offer", async () => {
+      const id = await createAndGetId();
+      const req = mockReq({
+        params: { person_id: "person-1", id },
+        body: { type: "PRINTED" },
+      });
+      const backofficeRes = mockRes();
+
+      await addActivationDeliveryEventHandler(req, backofficeRes);
+
+      expect(backofficeRes.status.calledWith(400)).to.equal(true);
+    });
+
+    it("expires a letter", async () => {
+      const id = await createAndGetId();
+      const req = mockReq({ params: { person_id: "person-1", id } });
+      const backofficeRes = mockRes();
+
+      await expireActivationChallengeHandler(req, backofficeRes);
+
+      const challenge = await db.getActivationChallenge(id);
+      expect(isNotLaterThanNow(challenge.expires_at)).to.equal(true);
+    });
+
+    it("lists the person's challenges with their codes", async () => {
+      await create();
+      const req = mockReq({ params: { id: "person-1" } });
+      const backofficeRes = mockRes();
+
+      await listActivationChallengesHandler(req, backofficeRes);
+
+      const body = backofficeRes.send.lastCall.args[0];
+      expect(body).to.have.length(1);
+      expect(body[0].code).to.match(/^[0-9a-f]{64}$/);
     });
   });
 });

@@ -885,6 +885,22 @@ app.post(
   "/__BACKOFFICE__/deleteDevice/:person_id/:device_id",
   safeRequestHandler(backofficeAPI.deleteDeviceRequestHandler)
 );
+app.post(
+  "/__BACKOFFICE__/orderActivationLetter/:person_id",
+  safeRequestHandler(backofficeAPI.orderActivationLetterHandler)
+);
+app.post(
+  "/__BACKOFFICE__/addActivationDeliveryEvent/:person_id/:id",
+  safeRequestHandler(backofficeAPI.addActivationDeliveryEventHandler)
+);
+app.post(
+  "/__BACKOFFICE__/expireActivationChallenge/:person_id/:id",
+  safeRequestHandler(backofficeAPI.expireActivationChallengeHandler)
+);
+app.get(
+  "/__BACKOFFICE__/person/:id/activationChallenges",
+  safeRequestHandler(backofficeAPI.listActivationChallengesHandler)
+);
 
 // BACKOFFICE - BUSINESS
 app.post(
