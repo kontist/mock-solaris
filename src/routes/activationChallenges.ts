@@ -7,6 +7,7 @@ import {
   getActivationChallengesByPersonId,
   getPerson,
   saveActivationChallenge,
+  saveDevice,
 } from "../db";
 import generateID from "../helpers/id";
 import {
@@ -14,7 +15,10 @@ import {
   ACTIVATION_CODE_VALIDITY_MONTHS,
   ACTIVATION_DELIVERY_EVENT_TYPES,
   IN_TRANSIT_DELIVERY_EVENT_TYPES,
+  STATIC_ACTIVATION_CODES,
+  StaticActivationCodeResult,
   generateActivationCode,
+  verifyActivationCodeSignature,
 } from "../helpers/activationCode";
 import { ActivationChallenge, ActivationDeliveryEvent } from "../helpers/types";
 
@@ -319,4 +323,102 @@ export const listDeliveryEvents = async (req, res) => {
   }
 
   return res.status(200).send(challenge.delivery_events);
+};
+
+type SignedActivationCode =
+  | { kind: "current"; challenge: ActivationChallenge }
+  | { kind: "replaced"; challenge: ActivationChallenge }
+  | { kind: "static"; result: StaticActivationCodeResult };
+
+export const findSignedActivationCode = async (
+  personId: string,
+  keyHex: string,
+  signatureHex: string
+): Promise<SignedActivationCode | null> => {
+  const isSigned = (code: string) =>
+    verifyActivationCodeSignature(keyHex, code, signatureHex);
+
+  const current = await getCurrentActivationChallenge(personId);
+  if (current && isSigned(current.code)) {
+    return { kind: "current", challenge: current };
+  }
+
+  const challenges = await getActivationChallengesByPersonId(personId);
+  const replaced = challenges.find(
+    (challenge) => challenge.id !== current?.id && isSigned(challenge.code)
+  );
+  if (replaced) {
+    return { kind: "replaced", challenge: replaced };
+  }
+
+  const staticCode = Object.keys(STATIC_ACTIVATION_CODES).find(isSigned);
+  if (staticCode) {
+    return { kind: "static", result: STATIC_ACTIVATION_CODES[staticCode] };
+  }
+
+  return null;
+};
+
+const sendVerificationError = (res, code: string) =>
+  res.status(400).send(solarisError(400, code, "Bad Request", code));
+
+const bindDevice = async (device, res) => {
+  await saveDevice({ ...device, verified: true });
+  return res.sendStatus(204);
+};
+
+export const verifyActivationCodeDevice = async (device, signature, res) => {
+  if (device.verified) {
+    return res
+      .status(404)
+      .send(
+        solarisError(
+          404,
+          "not_found",
+          "Not Found",
+          `signature challenge "${device.id}" not found`
+        )
+      );
+  }
+
+  const signed = await findSignedActivationCode(
+    device.person_id,
+    device.key,
+    signature
+  );
+
+  if (!signed) {
+    return res
+      .status(400)
+      .send(
+        solarisError(
+          400,
+          "invalid_signature",
+          "Invalid Signature",
+          "signature does not match the activation code"
+        )
+      );
+  }
+
+  if (signed.kind === "static") {
+    return signed.result === "success"
+      ? bindDevice(device, res)
+      : sendVerificationError(res, signed.result);
+  }
+
+  if (signed.kind === "replaced" || isExpired(signed.challenge)) {
+    return sendVerificationError(res, "activation_code_expired");
+  }
+
+  const { challenge } = signed;
+  if (challenge.usage_count >= challenge.max_usage_count) {
+    return sendVerificationError(res, "activation_code_usage_limit_reached");
+  }
+
+  await saveActivationChallenge({
+    ...challenge,
+    usage_count: challenge.usage_count + 1,
+  });
+
+  return bindDevice(device, res);
 };
