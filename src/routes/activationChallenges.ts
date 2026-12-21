@@ -169,7 +169,7 @@ const sendValidationError = (res, field: string, detail: string) =>
     ).errors.map((error) => ({ ...error, source: { field, message: detail } })),
   });
 
-const sendActivationChallengeNotFound = (res, id: string) =>
+export const sendActivationChallengeNotFound = (res, id: string) =>
   res
     .status(404)
     .send(

@@ -42,6 +42,7 @@ import {
   addDeliveryEvent,
   createActivationChallenge,
   expireActivationChallenge,
+  sendActivationChallengeNotFound,
   solarisError,
   toActivationLetterViews,
   toStaticActivationCodeViews,
@@ -1386,18 +1387,6 @@ export const deleteDeviceRequestHandler = async (
 };
 
 const BACKOFFICE_DELIVERY_EVENT_TYPES = ["DISPATCHED", "DELIVERED"];
-
-const sendActivationChallengeNotFound = (res: Response, id: string) =>
-  res
-    .status(404)
-    .send(
-      solarisError(
-        404,
-        "not_found",
-        "Not Found",
-        `activation challenge "${id}" not found`
-      )
-    );
 
 export const orderActivationLetterHandler = async (
   req: Request,
