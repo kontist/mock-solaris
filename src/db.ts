@@ -10,6 +10,7 @@ import { calculateOverdraftInterest } from "./helpers/overdraft";
 import {
   AccountStatus,
   AccountType,
+  ActivationChallenge,
   Booking,
   Card,
   CardData,
@@ -298,6 +299,7 @@ export const removePerson = async (personId: string) => {
   );
 
   await deletePersonDevices(personId);
+  await deletePersonActivationChallenges(personId);
 };
 
 export const getTechnicalUserPerson = () => getPerson("mockpersonkontistgmbh");
@@ -640,6 +642,52 @@ export const saveDeviceChallenge = async (challenge) =>
     `${process.env.MOCKSOLARIS_REDIS_PREFIX}:deviceChallenge:${challenge.id}`,
     JSON.stringify(challenge, undefined, 2)
   );
+
+const activationChallengeKey = (id: string) =>
+  `${process.env.MOCKSOLARIS_REDIS_PREFIX}:activationChallenge:${id}`;
+
+const personActivationChallengeIdsKey = (personId: string) =>
+  `${process.env.MOCKSOLARIS_REDIS_PREFIX}:person-activationChallengeIds:${personId}`;
+
+export const saveActivationChallenge = async (challenge: ActivationChallenge) =>
+  redisClient.set(
+    activationChallengeKey(challenge.id),
+    JSON.stringify(challenge, undefined, 2)
+  );
+
+export const addActivationChallengeIdToPerson = async (
+  personId: string,
+  id: string
+) => redisClient.lPush(personActivationChallengeIdsKey(personId), id);
+
+export const getActivationChallenge = async (
+  id: string
+): Promise<ActivationChallenge | null> =>
+  JSON.parse(await redisClient.get(activationChallengeKey(id)));
+
+export const getActivationChallengesByPersonId = async (
+  personId: string
+): Promise<ActivationChallenge[]> => {
+  const ids = await redisClient.lRange(
+    personActivationChallengeIdsKey(personId),
+    0,
+    -1
+  );
+  const challenges = await Bluebird.map(ids, getActivationChallenge);
+
+  return challenges.filter(Boolean);
+};
+
+export const deletePersonActivationChallenges = async (personId: string) => {
+  const ids = await redisClient.lRange(
+    personActivationChallengeIdsKey(personId),
+    0,
+    -1
+  );
+
+  await Bluebird.map(ids, (id) => redisClient.del(activationChallengeKey(id)));
+  await redisClient.del(personActivationChallengeIdsKey(personId));
+};
 
 export const saveBooking = async (accountId, booking) => {
   let person;
